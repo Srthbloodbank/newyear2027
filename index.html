@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid #fff}
 #frost{transition:opacity .25s}.snowy #frost{transition:opacity 1s}#pile{transition:transform .3s}.snowy #pile{transition:transform 3s cubic-bezier(.2,.7,.3,1)}
 #hint.mid{bottom:auto;top:calc(44% + min(35vw,26vh) + 18px)}#hint.mid span{font-weight:700;font-size:18px}#aim{border-color:#fff;filter:drop-shadow(0 0 3px #000b)}#shot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:7;white-space:nowrap;min-height:54px;box-shadow:0 6px 18px #0006}
 #ph{position:fixed;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;align-items:center}
-#pbox{position:relative;flex:1;min-height:0;width:100%;max-width:75dvh;overflow:hidden;background:#123a30}#pbox>*{position:absolute;inset:0;width:100%;height:100%}#pvid{object-fit:cover}#pvid.m{transform:scaleX(-1)}#pfr{pointer-events:none}
+#pbox{position:relative;flex:1;min-height:0;width:100%;max-width:75dvh;overflow:hidden;background:#123a30}#pbox>*{position:absolute;inset:0;width:100%;height:100%}#pbox #pvid{width:2px;height:2px;opacity:.01}#pfr{pointer-events:none}
 #pfl{background:#fff;opacity:0;pointer-events:none}#pfl.f{animation:pf .4s}@keyframes pf{0%{opacity:.95}100%{opacity:0}}
 #pbox #ptip{inset:46% 24px auto;width:auto;height:auto;margin:auto;background:#0b2a21d9;color:#fff6df;border-radius:18px;padding:10px 16px;font-size:16px;line-height:1.6;text-align:center}#ptip:empty{display:none}.pr{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;padding:4px 12px calc(env(safe-area-inset-bottom) + 8px);min-height:88px;background:#fff}.pr[hidden]{display:none}.pr button{padding:9px 16px;font-size:16px;min-height:50px;flex:0 1 auto;white-space:nowrap}#plive button.s{width:104px;padding:9px 0}
 #psnap{width:74px;height:74px;min-height:74px!important;padding:0!important;border:5px solid #fff;background:#c02634;box-shadow:0 0 0 3px #e3b04b;flex:none!important}#psnap:disabled{opacity:.45}
@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid #fff}
 <script>
 (()=>{const $=i=>document.getElementById(i),bar=$('bar').firstElementChild,note=$('note'),q=new URLSearchParams(location.search);
 window.showCam=()=>{const v=$('cam0');if(!v||!window.camS)return;v.srcObject=camS;v.play().catch(()=>{});document.body.classList.add('live');$('aim').hidden=false;note.textContent='ส่องการ์ดไว้เลย กำลังเตรียมกล้อง'};showCam();
-const URL_='magic.js?v=23b2f09d',SIZE=2875661;let tries=0;
+const URL_='magic.js?v=737fc6b7',SIZE=2876186;let tries=0;
 async function go(){try{const r=await fetch(URL_);if(!r.ok)throw 0;let txt;if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;bar.style.width=Math.min(88,4+n/SIZE*84)+'%'}txt=new Blob(parts,{type:'text/javascript'})}else txt=new Blob([await r.text()],{type:'text/javascript'});
   bar.style.width='92%';const s=document.createElement('script');s.src=URL.createObjectURL(txt);s.onload=()=>{bar.style.width='100%'};document.body.appendChild(s)}
   catch(e){if(++tries<4)return setTimeout(go,900*tries);note.innerHTML='เน็ตช้าหรือหลุด<br>ลองรีเฟรชหน้านี้อีกครั้ง'}}

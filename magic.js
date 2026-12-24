@@ -9366,14 +9366,17 @@ let photoOpen=false;const PH=(()=>{const v=$('pvid');let st=null,face='user',bus
   const getFrame=()=>frame||(frame=im('photo.webp').then(i=>i).catch(e=>{frame=null;throw e}));
   // กรอบบนล่างอยู่ชิดขอบจอ ตรงกลางยืดตามความสูงจอของแต่ละเครื่อง
   const art=(g,f,W,H)=>{const k=W/1080;g.drawImage(f,0,0,1080,440,0,0,W,440*k);g.drawImage(f,0,440,1080,560,0,H-560*k,W,560*k)};
-  const paint=f=>{const b=$('pbox'),c=$('pfr'),d=Math.min(devicePixelRatio||1,3);c.width=b.clientWidth*d;c.height=b.clientHeight*d;const g=c.getContext('2d');g.imageSmoothingQuality='high';art(g,f,c.width,c.height)};
+  // วาดภาพสดเองทุกเฟรม ใช้สูตรเดียวกับตอนถ่าย จอกับรูปจึงตรงกันเสมอ ทุกเครื่อง
+  const shoot=(g,W,H)=>{const a=v.videoWidth,b=v.videoHeight;if(!a||!b)return false;const k=Math.max(W/a,H/b);g.save();if(face==='user'){g.translate(W,0);g.scale(-1,1)}g.drawImage(v,(W-a*k)/2,(H-b*k)/2,a*k,b*k);g.restore();return true};
+  let lay=null,raf=0;const paint=f=>{cancelAnimationFrame(raf);const b=$('pbox'),c=$('pfr'),d=Math.min(devicePixelRatio||1,2),W=Math.round(b.clientWidth*d),H=Math.round(b.clientHeight*d);c.width=W;c.height=H;lay=cv(W,H,g=>{g.imageSmoothingQuality='high';art(g,f,W,H)});const g=c.getContext('2d');
+    const tick=()=>{if(!photoOpen||$('plive').hidden)return;raf=requestAnimationFrame(tick);if(v.readyState>1&&shoot(g,W,H))g.drawImage(lay,0,0)};g.drawImage(lay,0,0);tick()};
   addEventListener('resize',()=>{if(photoOpen&&!$('plive').hidden&&frame)frame.then(paint).catch(()=>{})});
   const stop=()=>{if(st)st.getTracks().forEach(t=>t.stop());st=null;v.srcObject=null};
   const live=on=>{$('plive').hidden=!on;$('pdone').hidden=on;$('pout').hidden=on;$('pfr').style.visibility='visible'};
   async function cam(){const id=++run;busy=true;$('psnap').disabled=true;stop();$('ptip').textContent='กำลังเปิดกล้อง';try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1080}},audio:false});if(id!==run||!photoOpen){s.getTracks().forEach(t=>t.stop());return}
-      st=s;v.className=face==='user'?'m':'';v.srcObject=s;await v.play().catch(()=>{});paint(await getFrame());if(id!==run)return;$('ptip').textContent='';$('psnap').disabled=false}
+      st=s;v.srcObject=s;await v.play().catch(()=>{});paint(await getFrame());if(id!==run)return;$('ptip').textContent='';$('psnap').disabled=false}
     catch(e){if(id===run)$('ptip').textContent='เปิดกล้องไม่ได้ กด สลับกล้อง เพื่อลองอีกครั้ง'}finally{if(id===run)busy=false}}
-  async function snap(){if(busy||!st)return;busy=true;const id=run;$('psnap').disabled=$('pflip').disabled=true;try{const f=await getFrame(),bx=$('pbox'),W=1080,H=Math.round(1080*bx.clientHeight/bx.clientWidth),c=cv(W,H,g=>{const a=v.videoWidth,b=v.videoHeight,k=Math.max(W/a,H/b);g.imageSmoothingQuality='high';g.save();if(face==='user'){g.translate(W,0);g.scale(-1,1)}g.drawImage(v,(W-a*k)/2,(H-b*k)/2,a*k,b*k);g.restore();art(g,f,W,H)});
+  async function snap(){if(busy||!st)return;busy=true;const id=run;$('psnap').disabled=$('pflip').disabled=true;try{const f=await getFrame(),bx=$('pbox'),W=1080,H=Math.round(1080*bx.clientHeight/bx.clientWidth),c=cv(W,H,g=>{g.imageSmoothingQuality='high';shoot(g,W,H);art(g,f,W,H)});
       $('pfl').className='';void $('pfl').offsetWidth;$('pfl').className='f';blob=await new Promise(k=>c.toBlob(k,'image/jpeg',.93));$('pout').src=c.toDataURL('image/jpeg',.93);live(false);v.pause()}
     catch(e){console.warn(e);$('ptip').textContent='ถ่ายไม่สำเร็จ ลองอีกครั้ง'}finally{busy=false;$('psnap').disabled=$('pflip').disabled=false}}
   async function save(){if(!blob)return;const f=new File([blob],'newyear2027-photo.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
