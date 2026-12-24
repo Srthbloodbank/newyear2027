@@ -9363,20 +9363,23 @@ async function preview(){vol(1);music();$('home').hidden=true;$('x').hidden=fals
   GR.set(A.greet);stopFn=()=>{alive=false;FX.on(0);FX.step(9,0);GR.step(9,false);GR.step(9,false);r.dispose();$('pv').hidden=true}}
 /* ถ่ายรูปที่ระลึก: ฉากย้ายไปอยู่ขอบภาพ ตรงกลางว่างไว้ให้คน รูปอยู่ในเครื่องเท่านั้น ไม่ส่งไปไหน */
 let photoOpen=false;const PH=(()=>{const v=$('pvid');let st=null,face='user',busy=false,blob=null,onExit=null,run=0,frame=null;
-  const getFrame=()=>frame||(frame=im('photo.webp').then(i=>{$('pfr').src=i.src;return i}).catch(e=>{frame=null;throw e}));
+  const getFrame=()=>frame||(frame=im('photo.webp').then(i=>i).catch(e=>{frame=null;throw e}));
+  // กรอบบนล่างอยู่ชิดขอบจอ ตรงกลางยืดตามความสูงจอของแต่ละเครื่อง
+  const art=(g,f,W,H)=>{const k=W/1080;g.drawImage(f,0,0,1080,440,0,0,W,440*k);g.drawImage(f,0,440,1080,560,0,H-560*k,W,560*k)};
+  const paint=f=>{const b=$('pbox'),c=$('pfr'),d=Math.min(devicePixelRatio||1,3);c.width=b.clientWidth*d;c.height=b.clientHeight*d;const g=c.getContext('2d');g.imageSmoothingQuality='high';art(g,f,c.width,c.height)};
+  addEventListener('resize',()=>{if(photoOpen&&!$('plive').hidden&&frame)frame.then(paint).catch(()=>{})});
   const stop=()=>{if(st)st.getTracks().forEach(t=>t.stop());st=null;v.srcObject=null};
   const live=on=>{$('plive').hidden=!on;$('pdone').hidden=on;$('pout').hidden=on;$('pfr').style.visibility='visible'};
   async function cam(){const id=++run;busy=true;$('psnap').disabled=true;stop();$('ptip').textContent='กำลังเปิดกล้อง';try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1080}},audio:false});if(id!==run||!photoOpen){s.getTracks().forEach(t=>t.stop());return}
-      st=s;v.className=face==='user'?'m':'';v.srcObject=s;await v.play().catch(()=>{});await getFrame();if(id!==run)return;$('ptip').textContent='ยืนตรงกลางภาพ กดปุ่มแดง นับ 3 แล้วถ่าย';$('psnap').disabled=false}
+      st=s;v.className=face==='user'?'m':'';v.srcObject=s;await v.play().catch(()=>{});paint(await getFrame());if(id!==run)return;$('ptip').textContent='';$('psnap').disabled=false}
     catch(e){if(id===run)$('ptip').textContent='เปิดกล้องไม่ได้ กด สลับกล้อง เพื่อลองอีกครั้ง'}finally{if(id===run)busy=false}}
-  async function snap(){if(busy||!st)return;busy=true;const id=run;$('psnap').disabled=$('pflip').disabled=true;try{for(let i=3;i>0;i--){$('pcnt').textContent=i;await new Promise(k=>setTimeout(k,800));if(id!==run||!photoOpen)return}
-      $('pcnt').textContent='';const f=await getFrame(),W=1080,H=1440,c=cv(W,H,g=>{const a=v.videoWidth,b=v.videoHeight,k=Math.max(W/a,H/b);g.imageSmoothingQuality='high';g.drawImage(v,(W-a*k)/2,(H-b*k)/2,a*k,b*k);g.drawImage(f,0,0,W,H)});
-      $('pfl').className='';void $('pfl').offsetWidth;$('pfl').className='f';blob=await new Promise(k=>c.toBlob(k,'image/jpeg',.93));$('pout').src=c.toDataURL('image/jpeg',.93);live(false);$('ptip').textContent='กดบันทึกรูป หรือแตะรูปค้างไว้';v.pause()}
-    catch(e){console.warn(e);$('ptip').textContent='ถ่ายไม่สำเร็จ ลองอีกครั้ง'}finally{$('pcnt').textContent='';busy=false;$('psnap').disabled=$('pflip').disabled=false}}
+  async function snap(){if(busy||!st)return;busy=true;const id=run;$('psnap').disabled=$('pflip').disabled=true;try{const f=await getFrame(),bx=$('pbox'),W=1080,H=Math.round(1080*bx.clientHeight/bx.clientWidth),c=cv(W,H,g=>{const a=v.videoWidth,b=v.videoHeight,k=Math.max(W/a,H/b);g.imageSmoothingQuality='high';g.save();if(face==='user'){g.translate(W,0);g.scale(-1,1)}g.drawImage(v,(W-a*k)/2,(H-b*k)/2,a*k,b*k);g.restore();art(g,f,W,H)});
+      $('pfl').className='';void $('pfl').offsetWidth;$('pfl').className='f';blob=await new Promise(k=>c.toBlob(k,'image/jpeg',.93));$('pout').src=c.toDataURL('image/jpeg',.93);live(false);v.pause()}
+    catch(e){console.warn(e);$('ptip').textContent='ถ่ายไม่สำเร็จ ลองอีกครั้ง'}finally{busy=false;$('psnap').disabled=$('pflip').disabled=false}}
   async function save(){if(!blob)return;const f=new File([blob],'newyear2027-photo.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-  const close=()=>{run++;busy=false;stop();$('pcnt').textContent='';$('pout').removeAttribute('src');blob=null;$('ph').hidden=true;photoOpen=false;const f=onExit;onExit=null;if(f)f()};
-  $('psnap').onclick=snap;$('pflip').onclick=()=>{if($('pflip').disabled)return;face=face==='user'?'environment':'user';cam()};$('pagain').onclick=()=>{live(true);if(st&&st.getVideoTracks()[0].readyState==='live'){v.play().catch(()=>{});$('ptip').textContent='ยืนตรงกลางภาพ กดปุ่มแดง นับ 3 แล้วถ่าย'}else cam()};$('psave').onclick=save;$('pback').onclick=$('pexit').onclick=close;
+  const close=()=>{run++;busy=false;stop();$('pout').removeAttribute('src');blob=null;$('ph').hidden=true;photoOpen=false;const f=onExit;onExit=null;if(f)f()};
+  $('psnap').onclick=snap;$('pflip').onclick=()=>{if($('pflip').disabled)return;face=face==='user'?'environment':'user';cam()};$('pagain').onclick=()=>{live(true);if(st&&st.getVideoTracks()[0].readyState==='live'){v.play().catch(()=>{});$('ptip').textContent='';getFrame().then(paint).catch(()=>{})}else cam()};$('psave').onclick=save;$('pback').onclick=$('pexit').onclick=close;
   return{warm(){getFrame().catch(()=>{})},open(f){onExit=f;photoOpen=true;$('ph').hidden=false;$('pflip').disabled=false;live(true);cam()}}})();
 /* โหมดกล้อง */
 const T0=performance.now(),marks={};const mark=k=>{marks[k]=((performance.timeOrigin?performance.now():performance.now()-T0)/1000).toFixed(1);if(DBG){hint('');let d=$('dbg');if(!d){d=document.createElement('pre');d.id='dbg';d.style.cssText='position:fixed;left:6px;top:60px;z-index:99;background:#000b;color:#7f7;font:13px/1.5 monospace;padding:8px;border-radius:8px';document.body.appendChild(d)}d.textContent=Object.entries(marks).map(a=>a.join(' : ')).join(' | ')}},DBG=new URLSearchParams(location.search).has('d');
@@ -9397,18 +9400,18 @@ async function startAR(){$('go').disabled=true;$('home').classList.add('wait');m
     an.onTargetFound=()=>{on=true;if(!seen){seen=true;mark('card')}hint('');$('more').hidden=true};an.onTargetLost=()=>{on=false;lost=performance.now()};
     // วาดฉากเต็มหนึ่งครั้งแบบมองไม่เห็น พอเจอการ์ดจะได้ขึ้นทันทีไม่สะดุด
     const cv3=m.renderer.domElement;cv3.style.opacity=0;rig.position.set(0,-200,-1300);rig.scale.setScalar(400);rig.rotation.x=-.7;S.update(5,C,.1);m.renderer.render(m.scene,C);rig.visible=false;mark('scene');
-    const other=()=>{if(seen)return;$('more').hidden=false;$('hint').style.bottom='calc(env(safe-area-inset-bottom) + 84px)'};vol(0);
+    let gd=null;const guide=v=>{if(v===gd)return;gd=v;$('aim').hidden=!v;$('hint').classList.toggle('mid',v);hint(v?'เอากล้องไปส่องที่การ์ดครับ':'')};const other=()=>{if(seen)return;$('more').hidden=false};vol(0);
     try{await m.start()}catch(e){console.warn('tracker',e);mark('tracker-fail');hint('เครื่องนี้จับภาพการ์ดไม่ได้');$('home').hidden=true;document.body.classList.add('go');other();return}
     ready=true;mark('tracker-ready');const c0=$('cam0');if(c0){c0.srcObject=null;c0.remove()}
-    $('home').hidden=true;$('aim').hidden=true;document.body.classList.add('go');if(!seen)hint('ส่องที่ภาพบนการ์ด');setTimeout(other,25000);music();
-    let hold=0;const loop=ms=>{const n=ms/1000,dt=Math.min(n-(l||n),.1);l=n;const s=on||(seen&&performance.now()-lost<250);if(s)hold=n;$('shot').hidden=!(seen&&t>2.6&&n-hold<4);if(s!==shown){shown=s;if(s){if(fade<.02)has=false;music()}vol(s?1:0)}
+    $('home').hidden=true;document.body.classList.add('go');setTimeout(other,25000);music();
+    let hold=0;const loop=ms=>{const n=ms/1000,dt=Math.min(n-(l||n),.1);l=n;const s=on||(seen&&performance.now()-lost<250);if(s)hold=n;guide(!s&&n-hold>(seen?1.2:0));$('shot').hidden=!(seen&&t>2.6&&n-hold<4);if(s!==shown){shown=s;if(s){if(fade<.02)has=false;music()}vol(s?1:0)}
       fade=Math.max(0,Math.min(1,fade+dt*(shown?7:-5)));cv3.style.opacity=fade;FX.on(shown);FX.step(dt,n);
       if(fade>0){t+=dt*(t<2?1.7:1);if(on)follow(dt);rig.visible=true;S.update(t,C,dt);GR.step(dt,shown&&t>.9,S.anchor(C));m.renderer.render(m.scene,C)}else{rig.visible=false;GR.step(1,false)}
       window.rigInfo=()=>({r:E.z,y:E.y})};m.renderer.setAnimationLoop(loop);setTimeout(PH.warm,1500);
-    $('shot').onclick=()=>{$('shot').hidden=true;m.controller.stopProcessVideo();m.renderer.setAnimationLoop(null);on=false;an.visible=false;lost=-9999;shown=false;fade=0;cv3.style.opacity=0;FX.on(0);FX.step(1,0);GR.step(1,false);GR.step(1,false);vol(1);
+    $('shot').onclick=()=>{guide(false);$('shot').hidden=true;m.controller.stopProcessVideo();m.renderer.setAnimationLoop(null);on=false;an.visible=false;lost=-9999;shown=false;fade=0;cv3.style.opacity=0;FX.on(0);FX.step(1,0);GR.step(1,false);GR.step(1,false);vol(1);
       m.video.srcObject&&m.video.srcObject.getTracks().forEach(x=>x.stop());PH.open(async()=>{vol(0);hint('กำลังเปิดกล้อง');try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});m.video.srcObject=s;await new Promise(k=>{if(m.video.readyState>1)k();else m.video.addEventListener('loadeddata',k,{once:true})});await m.video.play().catch(()=>{});
         if(m.video.videoWidth!==m.controller.inputWidth||m.video.videoHeight!==m.controller.inputHeight)throw new Error('size');
-        an.group.visible=false;an.visible=false;on=false;m.controller.processVideo(m.video);hint('');l=0;m.renderer.setAnimationLoop(loop)}catch(e){console.warn('resume',e);location.reload()}})};
+        an.group.visible=false;an.visible=false;on=false;m.controller.processVideo(m.video);hint('');gd=null;l=0;m.renderer.setAnimationLoop(loop)}catch(e){console.warn('resume',e);location.reload()}})};
   }catch(e){e=window.camErr||e||{};console.error(e);window.camErr=null;$('ar').hidden=true;$('aim').hidden=true;hint('');$('go').disabled=false;const c0=$('cam0');if(c0)c0.hidden=true;$('home').hidden=false;$('home').classList.remove('wait');
     $('note').innerHTML=e.name==='NotAllowedError'?'ยังไม่ได้อนุญาตกล้อง<br>กดปุ่มแดงแล้วเลือก อนุญาต':'เปิดกล้องไม่ได้<br>ลองเปิดลิงก์นี้ใน Safari หรือ Chrome'}}
 // เพลง: ถ้าเครื่องยังไม่ให้ดังเอง แตะจอครั้งแรกจะดัง
